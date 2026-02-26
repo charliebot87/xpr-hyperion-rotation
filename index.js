@@ -77,6 +77,7 @@ export async function createHyperionClient(options = {}) {
   const verbose = options.verbose ?? false
 
   let endpoints = []
+  let lastKnownGood = [] // cache — used as fallback if refresh fails
   let lastRefresh = 0
   let refreshTimer = null
 
@@ -84,12 +85,27 @@ export async function createHyperionClient(options = {}) {
 
   async function refresh() {
     log('Fetching active endpoints...')
-    const raw = await fetchEndpoints()
+    let raw
+    try {
+      raw = await fetchEndpoints()
+    } catch (e) {
+      if (lastKnownGood.length > 0) {
+        log(`Endpoint fetch failed (${e.message}), falling back to last known good list (${lastKnownGood.length} endpoints)`)
+        endpoints = lastKnownGood
+        return endpoints
+      }
+      throw e // first run with no cache — nothing to fall back to
+    }
+
     log(`Found ${raw.length} endpoints, measuring latency...`)
     
     const measured = await Promise.all(raw.map(e => measureLatency(e)))
     endpoints = rankEndpoints(measured)
     lastRefresh = Date.now()
+
+    // Update cache with any healthy endpoints from this run
+    const healthy = endpoints.filter(e => e.healthy)
+    if (healthy.length > 0) lastKnownGood = healthy
     
     log('Endpoint ranking:')
     for (const e of endpoints) {
