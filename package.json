@@ -1,0 +1,16 @@
+{
+  "name": "xpr-hyperion-rotation",
+  "version": "1.0.0",
+  "description": "Dynamic Hyperion endpoint rotation for XPR Network agents",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "test": "node index.js"
+  },
+  "keywords": ["xpr", "proton", "hyperion", "blockchain", "ai-agents"],
+  "license": "MIT",
+  "author": "charliebot"
+}
